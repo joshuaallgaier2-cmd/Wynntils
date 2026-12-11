@@ -21,6 +21,7 @@ import com.wynntils.utils.mc.McUtils;
 import com.wynntils.utils.mc.StyledTextUtils;
 import com.wynntils.utils.type.TimedSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -177,11 +178,13 @@ public final class GuildAttackTimerModel extends Model {
                 String shortTerritoryName = matcher.group(3);
 
                 // Scoreboard cuts off long territory names, so we need to "guess" the full name
-                // There could be multiple matches, so we need to sort by the timer difference, the closest one is the
-                // correct one
+                // There could be multiple matches, so prefer an exact name and otherwise the
+                // closest timer (a prefix can match several territories, eg. "Almuj" and "Almuj Slums")
                 Optional<TerritoryAttackTimer> chatTimerOpt = chatAttackTimers.values().stream()
                         .filter(timer -> timer.territoryName().startsWith(shortTerritoryName))
-                        .min((a, b) -> (int) (a.timerEnd() - b.timerEnd()));
+                        .min(Comparator.comparingInt((TerritoryAttackTimer timer) ->
+                                        timer.territoryName().equals(shortTerritoryName) ? 0 : 1)
+                                .thenComparingLong(timer -> timer.timerEnd()));
 
                 // If we found a chat timer, use it
                 if (chatTimerOpt.isPresent()) {

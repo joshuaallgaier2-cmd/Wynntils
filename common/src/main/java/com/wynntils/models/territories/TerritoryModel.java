@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
@@ -106,10 +107,22 @@ public final class TerritoryModel extends Model {
      * @return The territory info, or null if not found
      */
     public TerritoryInfo getApiTerritoryInfoFromShortName(String shortName, Collection<String> excludedTerritories) {
-        return territoryInfoMap.values().stream()
+        List<TerritoryInfo> matches = territoryInfoMap.values().stream()
                 .filter(info -> excludedTerritories.stream().noneMatch(ex -> ex.equals(info.getName())))
                 .filter(info -> info.getName().startsWith(shortName))
-                .min(Comparator.comparing(TerritoryInfo::getName))
+                .toList();
+
+        // Prefer an exact name, otherwise the most specific (longest) match for truncated names
+        Optional<TerritoryInfo> exact = matches.stream()
+                .filter(info -> info.getName().equals(shortName))
+                .findFirst();
+        if (exact.isPresent()) {
+            return exact.get();
+        }
+
+        return matches.stream()
+                .max(Comparator.comparingInt(
+                        (TerritoryInfo info) -> info.getName().length()))
                 .orElse(null);
     }
 
